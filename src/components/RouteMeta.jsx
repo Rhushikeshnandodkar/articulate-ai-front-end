@@ -15,6 +15,7 @@ const META = {
   '/refund-policy': ['Refund and Cancellation Policy – Articulate', 'How plans, cancellations and refunds work for Articulate purchases.'],
   '/dashboard': ['Home – Articulate'],
   '/topics': ['Topics – Articulate'],
+  '/spin': ['Spin & speak – Articulate'],
   '/talking-agent': ['Free talk – Articulate'],
   '/conversations': ['Sessions – Articulate'],
   '/profile': ['Settings – Articulate'],

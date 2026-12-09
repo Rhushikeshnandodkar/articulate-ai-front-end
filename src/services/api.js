@@ -513,6 +513,32 @@ export async function endConversation(id) {
   return data;
 }
 
+/** Spin & Speak: get a random word. mode = off_the_cuff | deep_research. */
+export async function getSpinWord({ mode, category, exclude = '' } = {}) {
+  const params = new URLSearchParams();
+  if (mode) params.set('mode', mode);
+  if (category) params.set('category', category);
+  if (exclude) params.set('exclude', exclude);
+  const res = await fetch(`${ARTICULATE_BASE}/spin/word/?${params}`, { headers: getAuthHeaders() });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw data;
+  return data;
+}
+
+/** Spin & Speak: upload the one-minute recording. Returns the finished, scored session (has an `id`). */
+export async function submitSpin({ audioBlob, word, mode, category, spokenDurationSeconds = 0 }) {
+  const form = new FormData();
+  form.append('audio', audioBlob, audioFileName(audioBlob));
+  form.append('word', word);
+  form.append('mode', mode);
+  form.append('category', category);
+  form.append('spoken_duration_seconds', String(Number(spokenDurationSeconds || 0).toFixed(2)));
+  const res = await fetch(`${ARTICULATE_BASE}/spin/submit/`, { method: 'POST', headers: getAuthHeaders(), body: form });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw data;
+  return data;
+}
+
 /** Get a better, rephrased version of the user's answer (for transcript click). */
 export async function rephraseText(text) {
   const res = await fetch(`${ARTICULATE_BASE}/rephrase/`, {

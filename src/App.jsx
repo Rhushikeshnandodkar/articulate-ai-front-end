@@ -18,6 +18,7 @@ import VoiceChat from './pages/VoiceChat';
 import TalkingAgent from './pages/TalkingAgent';
 import ConversationDetail from './pages/ConversationDetail';
 import Topics from './pages/Topics';
+import Spin from './pages/Spin';
 import Legal from './pages/Legal';
 import RouteMeta from './components/RouteMeta';
 import './App.css';
@@ -77,6 +78,7 @@ function App() {
         >
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="topics" element={<Topics />} />
+          <Route path="spin" element={<Spin />} />
           <Route path="conversations" element={<Conversations />} />
           <Route path="conversations/:id" element={<ConversationDetail />} />
           <Route path="profile" element={<Profile />} />

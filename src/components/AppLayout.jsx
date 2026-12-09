@@ -6,7 +6,7 @@ import { PageNavbarProvider } from '../contexts/PageNavbarContext';
 import PageNavbar from './PageNavbar';
 import { getProfile, getPlans } from '../services/api';
 import {
-  HomeIcon, MicIcon, BookIcon, ChartIcon, SettingsIcon, HelpIcon, LogoutIcon, CloseIcon,
+  HomeIcon, MicIcon, BookIcon, ChartIcon, SettingsIcon, HelpIcon, LogoutIcon, CloseIcon, SparkIcon,
 } from './icons';
 import { Logo } from './Logo';
 import '../styles/ui.css';
@@ -18,6 +18,7 @@ const navGroups = [
       { to: '/dashboard', label: 'Home', short: 'Home', Icon: HomeIcon, match: (p) => p.startsWith('/dashboard') },
       { to: '/talking-agent', label: 'Free talk', short: 'Free talk', Icon: MicIcon, match: (p) => p.startsWith('/talking-agent') },
       { to: '/topics', label: 'Topics', short: 'Topics', Icon: BookIcon, match: (p) => p === '/topics' || p === '/voice' },
+      { to: '/spin', label: 'Spin & speak', short: 'Spin', Icon: SparkIcon, match: (p) => p.startsWith('/spin') },
     ],
   },
   {
