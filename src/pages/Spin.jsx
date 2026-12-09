@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getSpinWord, submitSpin } from '../services/api';
 import { usePageNavbar } from '../contexts/PageNavbarContext';
-import { MicIcon, RefreshIcon, SparkIcon, SearchIcon, StopIcon, ClockIcon } from '../components/icons';
+import { MicIcon, RefreshIcon, SparkIcon, SearchIcon, StopIcon, ClockIcon, VolumeIcon, VolumeOffIcon } from '../components/icons';
+import { createSpinSound, loadSoundPref, saveSoundPref } from '../utils/spinSound';
 
 const SPEAK_SECONDS = 60;
 const RESEARCH_SECONDS = 180;
@@ -23,6 +24,9 @@ const DEFAULT_CATEGORIES = [
   { key: 'science', label: 'Science' },
   { key: 'culture', label: 'Culture' },
 ];
+
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const MIC_SUPPORTED = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && !!window.MediaRecorder;
 
@@ -52,6 +56,11 @@ export default function Spin() {
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [word, setWord] = useState('');
   const [spinning, setSpinning] = useState(false);
+  /* While the reel spins we flash decoy words; flipKey/landKey replay the CSS animations. */
+  const [reelWord, setReelWord] = useState('');
+  const [flipKey, setFlipKey] = useState(0);
+  const [landKey, setLandKey] = useState(0);
+  const [soundOn, setSoundOn] = useState(loadSoundPref);
   /* idle -> (prep, deep research only) -> speaking -> analyzing */
   const [phase, setPhase] = useState('idle');
   const [prepLeft, setPrepLeft] = useState(RESEARCH_SECONDS);
@@ -69,6 +78,11 @@ export default function Spin() {
   const meterRef = useRef(null);
   const finishingRef = useRef(false);
   const wordRef = useRef('');
+  const soundRef = useRef(null);
+  if (!soundRef.current) soundRef.current = createSpinSound();
+  const soundOnRef = useRef(soundOn);
+  soundOnRef.current = soundOn;
+  const firstLoadRef = useRef(true);
   wordRef.current = word;
 
   useEffect(() => {
@@ -88,35 +102,75 @@ export default function Spin() {
     const r = recorderRef.current;
     if (r && r.state !== 'inactive') { r.onstop = null; try { r.stop(); } catch { /* ignore */ } }
     stopMic();
+    soundRef.current?.close();
   }, [stopMic]);
 
   /* ---- spin ---- */
   const requestIdRef = useRef(0);
-  const loadWord = useCallback(async (m, c, exclude = '') => {
+  const loadWord = useCallback(async (m, c, exclude = '', { animate = false } = {}) => {
     const id = ++requestIdRef.current;
     setError('');
+    setReelWord('');
     setSpinning(true);
     try {
       const data = await getSpinWord({ mode: m, category: c, exclude });
       if (id !== requestIdRef.current) return; // a newer request replaced this one
       if (Array.isArray(data.categories) && data.categories.length) setCategories(data.categories);
+
+      if (animate && !prefersReducedMotion()) {
+        /* Slot-machine reel: flip through decoy words, slowing down, then land on the real one. */
+        const reel = Array.isArray(data.reel) && data.reel.length ? data.reel : [data.word];
+        const steps = Math.min(18, Math.max(10, reel.length + 4));
+        let last = '';
+        for (let i = 0; i < steps; i += 1) {
+          if (id !== requestIdRef.current) return;
+          let next = reel[Math.floor(Math.random() * reel.length)];
+          for (let tries = 0; next === last && reel.length > 1 && tries < 5; tries += 1) next = reel[Math.floor(Math.random() * reel.length)];
+          last = next;
+          setReelWord(next);
+          setFlipKey((k) => k + 1);
+          if (soundOnRef.current) soundRef.current.tick(i / steps);
+          await sleep(55 + 190 * (i / steps) ** 2);
+        }
+        if (id !== requestIdRef.current) return;
+      }
+
       setWord(data.word);
       setNotes('');
       setPrepLeft(data.prep_seconds || RESEARCH_SECONDS);
+      setLandKey((k) => k + 1);
+      if (animate && soundOnRef.current) soundRef.current.land();
     } catch (e) {
       if (id !== requestIdRef.current) return;
       setError(e?.error || e?.detail || 'Could not get a word. Check your connection and try again.');
     } finally {
-      if (id === requestIdRef.current) setSpinning(false);
+      if (id === requestIdRef.current) { setSpinning(false); setReelWord(''); }
     }
   }, []);
 
-  const spin = () => { if (!spinning && phase === 'idle') loadWord(mode, category, word); };
+  const unlockSound = () => { if (soundOnRef.current) soundRef.current.unlock(); };
 
-  /* A fresh word on first load and whenever the mode or category changes, so the page is never empty. */
-  useEffect(() => { loadWord(mode, category); }, [mode, category, loadWord]);
+  const spin = () => {
+    if (spinning || phase !== 'idle') return;
+    unlockSound();
+    loadWord(mode, category, word, { animate: true });
+  };
 
-  const changeMode = (m) => { if (phase === 'idle' && m !== mode) setMode(m); };
+  /* A fresh word on first load (no animation) and whenever the mode or category changes (spins). */
+  useEffect(() => {
+    const animate = !firstLoadRef.current;
+    firstLoadRef.current = false;
+    loadWord(mode, category, '', { animate });
+  }, [mode, category, loadWord]);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    saveSoundPref(next);
+    if (next) soundRef.current.unlock();
+  };
+
+  const changeMode = (m) => { if (phase === 'idle' && m !== mode) { unlockSound(); setMode(m); } };
 
   /* ---- research countdown (deep research only) ---- */
   const startPrep = () => {
@@ -266,33 +320,51 @@ export default function Spin() {
                 aria-checked={mode === m.key}
                 className={mode === m.key ? 'is-active' : ''}
                 onClick={() => changeMode(m.key)}
-                disabled={busy}
+                disabled={busy || spinning}
               >
                 {m.label}
               </button>
             ))}
           </div>
+          <div className="spin-controls-right">
           <select
             className="ui-select spin-category"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            disabled={busy}
+            onChange={(e) => { unlockSound(); setCategory(e.target.value); }}
+            disabled={busy || spinning}
             aria-label="Category"
           >
             {categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
+            <button
+              type="button"
+              className="ui-icon-btn"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? 'Mute sound effects' : 'Turn on sound effects'}
+              title={soundOn ? 'Sound on' : 'Sound off'}
+            >
+              {soundOn ? <VolumeIcon /> : <VolumeOffIcon />}
+            </button>
+          </div>
         </div>
         <p className="spin-mode-hint">{modeInfo.hint}</p>
 
         {phase !== 'speaking' && phase !== 'analyzing' && (
           <div className="spin-stage">
-            <span className="spin-label">{phase === 'prep' ? 'Research time' : 'Your word'}</span>
-            <div className={`spin-word ${spinning ? 'is-spinning' : ''}`} aria-live="polite">{word || '…'}</div>
+            <span className="spin-label">{phase === 'prep' ? 'Research time' : spinning ? 'Drawing…' : 'Your word'}</span>
+            <div
+              key={spinning ? `f${flipKey}` : `l${landKey}`}
+              className={`spin-word ${spinning ? 'is-spinning' : landKey > 0 ? 'is-landed' : ''}`}
+              aria-live="polite"
+            >
+              {(spinning && reelWord) || word || '…'}
+            </div>
 
             {phase === 'idle' && (
               <div className="spin-actions">
                 <button type="button" className="ui-btn ui-btn-secondary ui-btn-lg" onClick={spin} disabled={spinning}>
-                  <RefreshIcon /> {word ? 'Spin again' : 'Spin'}
+                  <RefreshIcon className={spinning ? 'spin-icon-turn' : ''} /> {spinning ? 'Spinning…' : word ? 'Spin again' : 'Spin'}
                 </button>
                 {mode === 'deep_research' ? (
                   <button type="button" className="ui-btn ui-btn-primary ui-btn-lg" onClick={startPrep} disabled={!word || spinning}>

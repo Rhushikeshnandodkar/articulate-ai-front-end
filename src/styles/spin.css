@@ -1,4 +1,4 @@
-/* Spin & speak page. Uses the theme variables from index.css and shared ui-* classes. */
+﻿/* Spin & speak page. Uses the theme variables from index.css and shared ui-* classes. */
 .spin-page { max-width: 760px; margin: 0 auto; }
 
 .spin-card { padding: 28px; }
@@ -41,7 +41,6 @@
   word-break: break-word;
 }
 .spin-word-sm { font-size: clamp(26px, 6vw, 38px); margin: 12px 0 18px; }
-.spin-word.is-spinning { opacity: 0.35; transition: opacity 0.15s; }
 
 .spin-actions {
   display: flex;
@@ -134,4 +133,36 @@
 @media (prefers-reduced-motion: reduce) {
   .spin-loader { animation: none; }
   .spin-ring-fill { transition: none; }
+}
+
+/* ---- spin reel animation ---- */
+.spin-word.is-spinning {
+  opacity: 0.55;
+  color: var(--text-dim);
+  filter: blur(0.4px);
+  animation: spin-flip 0.11s ease-out;
+}
+@keyframes spin-flip {
+  from { transform: translateY(-34%); opacity: 0.1; }
+  to { transform: translateY(0); opacity: 0.55; }
+}
+
+.spin-word.is-landed { animation: spin-land 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+@keyframes spin-land {
+  0% { transform: scale(0.86) translateY(10px); opacity: 0.2; filter: blur(5px); }
+  55% { transform: scale(1.05) translateY(0); opacity: 1; filter: blur(0); }
+  100% { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+
+.spin-icon-turn { animation: spin-turn 0.7s linear infinite; }
+@keyframes spin-turn { to { transform: rotate(360deg); } }
+
+.spin-controls-right { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) {
+  .spin-controls-right { width: 100%; }
+  .spin-controls-right .spin-category { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-word.is-spinning, .spin-word.is-landed, .spin-icon-turn { animation: none; }
 }

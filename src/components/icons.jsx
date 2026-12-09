@@ -40,3 +40,5 @@ export const TrophyIcon = make(<><path d="M8 21h8M12 17v4" /><path d="M7 4h10v5a
 export const ChatIcon = make(<path d="M21 12a8 8 0 0 1-11.7 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12z" />);
 export const LockIcon = make(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>);
 export const ArrowLeftIcon = make(<><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></>);
+export const VolumeIcon = make(<><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></>);
+export const VolumeOffIcon = make(<><path d="M11 5 6 9H3v6h3l5 4z" /><path d="m22 9-6 6" /><path d="m16 9 6 6" /></>);
