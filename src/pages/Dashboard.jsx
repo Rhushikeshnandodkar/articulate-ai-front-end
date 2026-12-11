@@ -566,7 +566,8 @@ export default function Dashboard() {
               <div className={`ui-progress ${usagePct >= 100 ? 'is-danger' : usagePct >= 80 ? 'is-warn' : ''}`} style={{ margin: '10px 0 16px' }}>
                 <span style={{ width: `${usagePct}%` }} />
               </div>
-              {daypassPlan && (
+              {/* Upgrade offers only appear once the free minutes are used up (plans are always in Settings). */}
+              {quotaExceeded && daypassPlan && (
                 <div className="dash-daypass">
                   <div>
                     <div className="dash-daypass-title">{daypassPlan.name}</div>
@@ -577,7 +578,9 @@ export default function Dashboard() {
                   </button>
                 </div>
               )}
-              <Link to="/profile" className="ui-link" style={{ display: 'inline-block', marginTop: 12 }}>See all plans</Link>
+              {quotaExceeded && (
+                <Link to="/profile" className="ui-link" style={{ display: 'inline-block', marginTop: 12 }}>See all plans</Link>
+              )}
             </section>
           )}
         </aside>

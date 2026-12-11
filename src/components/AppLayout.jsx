@@ -63,7 +63,8 @@ export default function AppLayout() {
       }
     })();
     return () => { isMounted = false; };
-  }, []);
+    /* Re-check on every page change so the box appears right after the free minutes run out. */
+  }, [pathname]);
 
   const handleLogout = () => {
     try { localStorage.removeItem('articulate_recommended_topics'); } catch (_) {}
@@ -74,6 +75,10 @@ export default function AppLayout() {
   const displayName = user?.first_name || user?.username || 'You';
   const initials = displayName.slice(0, 2).toUpperCase();
   const usagePct = plan.limit > 0 ? Math.min(100, Math.round((plan.used / plan.limit) * 100)) : 0;
+  /* Free users only see the plan / Upgrade box once their free minutes are used up, so new users
+     practice first instead of looking at upgrade options. Paid users still see their plan status. */
+  const freeMinutesUsedUp = plan.isFree && plan.limit > 0 && plan.used >= plan.limit;
+  const showPlanBox = !plan.isFree || freeMinutesUsedUp;
 
   return (
     <PageNavbarProvider>
@@ -109,22 +114,25 @@ export default function AppLayout() {
             </Link>
           </nav>
 
-          <div className="app-plan">
-            <div className="app-plan-row">
-              <span className="app-plan-name">{plan.label} plan</span>
-              {plan.isFree && <span className="app-plan-meta">{plan.used}/{plan.limit} min</span>}
+          {showPlanBox && (
+            <div className="app-plan">
+              <div className="app-plan-row">
+                <span className="app-plan-name">{plan.label} plan</span>
+                {plan.isFree && <span className="app-plan-meta">{plan.used}/{plan.limit} min</span>}
+              </div>
+              {plan.isFree ? (
+                <>
+                  <p className="app-plan-meta" style={{ margin: '6px 0 0' }}>You&apos;ve used your free minutes this month.</p>
+                  <div className={`ui-progress ${usagePct >= 100 ? 'is-danger' : usagePct >= 80 ? 'is-warn' : ''}`}>
+                    <span style={{ width: `${usagePct}%` }} />
+                  </div>
+                  <Link to="/profile" className="ui-btn ui-btn-primary ui-btn-sm">Upgrade</Link>
+                </>
+              ) : (
+                <p className="app-plan-meta" style={{ margin: '6px 0 0' }}>Unlimited practice is active.</p>
+              )}
             </div>
-            {plan.isFree ? (
-              <>
-                <div className={`ui-progress ${usagePct >= 100 ? 'is-danger' : usagePct >= 80 ? 'is-warn' : ''}`}>
-                  <span style={{ width: `${usagePct}%` }} />
-                </div>
-                <Link to="/profile" className="ui-btn ui-btn-primary ui-btn-sm">Upgrade</Link>
-              </>
-            ) : (
-              <p className="app-plan-meta" style={{ margin: '6px 0 0' }}>Unlimited practice is active.</p>
-            )}
-          </div>
+          )}
 
           <div className="app-user">
             <span className="app-avatar">{initials}</span>
