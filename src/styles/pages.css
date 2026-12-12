@@ -925,13 +925,49 @@
   .rep-next .ui-btn { flex: 1 1 100%; }
 }
 
-/* ---- Layout stability for the practice screens ----
-   Text on these screens changes height all the time (AI replies, hints, errors). Without reserved
-   space everything below it jumped, which Clarity reports as layout shift (CLS). */
-.agent-stage-body { justify-content: flex-start; }
-.agent-prompt { min-height: 14rem; max-height: 18.5rem; overflow-y: auto; }
-.agent-hint { min-height: 4.8em; }
+/* ---- Practice stage: always fits the screen, never changes size ----
+   The stage is as tall as the space left under the header (and above the bottom nav on phones). The AI's
+   question is centred in the flexible area, while the status, visual, hint and buttons keep fixed sizes.
+   So text changes never move anything (no layout shift) and the End button is always on screen. */
+.agent-stage {
+  height: calc(100dvh - 174px);
+  min-height: 440px;
+}
+
+@media (min-width: 1024px) {
+  .agent-stage { height: max(540px, calc(100dvh - 148px)); }
+}
+
 .agent-stage-head { min-height: 56px; }
+
+.agent-stage-body {
+  flex: 1;
+  min-height: 0;
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+/* The question area takes whatever height is left and centres the question inside it. */
+.agent-stage-body > div:first-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.agent-prompt {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+}
+
+.agent-visual { flex-shrink: 0; }
+.agent-hint { flex-shrink: 0; width: 100%; min-height: 3.2em; }
+.agent-controls { flex-shrink: 0; }
 
 /* Errors float above the page instead of pushing the stage content around. */
 .agent-toast {
@@ -948,10 +984,22 @@
   .agent-toast { left: auto; right: 24px; bottom: 24px; max-width: 420px; }
 }
 
+/* Phones: keep Start/Pause and End side by side so the button bar is short. */
 @media (max-width: 640px) {
-  .agent-prompt { min-height: 11.5rem; max-height: 15rem; }
+  .agent-controls { flex-wrap: nowrap; }
+  .agent-controls .ui-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; white-space: nowrap; }
 }
 
-/* Keep the text blocks the same width whatever the text, so they never slide sideways. */
-.agent-prompt, .agent-hint { width: 100%; }
-.agent-stage-body > div:first-child { width: 100%; }
+@media (max-width: 340px) {
+  .agent-controls { flex-wrap: wrap; }
+  .agent-controls .ui-btn { flex: 1 1 100%; }
+}
+
+/* Short screens: shrink the visual and spacing so the question still has room. */
+@media (max-height: 720px) {
+  .agent-stage-body { padding-top: 14px; padding-bottom: 14px; gap: 10px; }
+  .agent-visual { width: 84px; height: 84px; }
+  .agent-visual-core { width: 56px; height: 56px; }
+  .agent-prompt { font-size: 17px; }
+  .agent-hint { font-size: 13px; }
+}
