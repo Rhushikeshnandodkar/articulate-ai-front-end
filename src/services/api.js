@@ -186,6 +186,27 @@ export async function verifyRazorpayPayment({ razorpay_payment_id, razorpay_orde
   return data;
 }
 
+let razorpayScript = null;
+
+/** Load Razorpay's checkout script the first time someone buys a plan (it is not needed on any other page). */
+function loadRazorpay() {
+  if (typeof window !== 'undefined' && window.Razorpay) return Promise.resolve();
+  if (!razorpayScript) {
+    razorpayScript = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      el.async = true;
+      el.onload = () => resolve();
+      el.onerror = () => {
+        razorpayScript = null;
+        reject({ error: 'Could not load the payment window. Check your connection and try again.' });
+      };
+      document.head.appendChild(el);
+    });
+  }
+  return razorpayScript;
+}
+
 /**
  * Subscribe to a plan: free plans use direct subscribe; paid plans open Razorpay checkout.
  * Tries create-order first; falls back to subscribe only when backend says plan is free.
@@ -206,8 +227,11 @@ export function subscribeToPlanWithPayment(planId, plan, user, onSuccess, onErro
     return;
   }
 
+  const checkoutScript = loadRazorpay(); // downloads in parallel with creating the order
+  checkoutScript.catch(() => {}); // the failure is reported below, after the order is created
   createRazorpayOrder(planId)
-    .then((result) => {
+    .then(async (result) => {
+      await checkoutScript;
       const { order_id, amount, key_id, plan: planData } = result;
       const u = user || {};
       const userName = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || '';

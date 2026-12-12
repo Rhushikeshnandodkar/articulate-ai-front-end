@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../store/slices/authSlice';
@@ -149,7 +149,9 @@ export default function AppLayout() {
         <div className="app-main">
           <PageNavbar onMenuClick={() => setSidebarOpen(true)} />
           <main className="app-content">
-            <Outlet />
+            <Suspense fallback={<div style={{ minHeight: '70vh' }} aria-hidden />}>
+              <Outlet />
+            </Suspense>
           </main>
         </div>
 

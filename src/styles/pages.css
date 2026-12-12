@@ -924,3 +924,34 @@
   .rep-msg { padding: 13px 14px; }
   .rep-next .ui-btn { flex: 1 1 100%; }
 }
+
+/* ---- Layout stability for the practice screens ----
+   Text on these screens changes height all the time (AI replies, hints, errors). Without reserved
+   space everything below it jumped, which Clarity reports as layout shift (CLS). */
+.agent-stage-body { justify-content: flex-start; }
+.agent-prompt { min-height: 14rem; max-height: 18.5rem; overflow-y: auto; }
+.agent-hint { min-height: 4.8em; }
+.agent-stage-head { min-height: 56px; }
+
+/* Errors float above the page instead of pushing the stage content around. */
+.agent-toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  background: var(--bg-card);
+}
+
+@media (min-width: 1025px) {
+  .agent-toast { left: auto; right: 24px; bottom: 24px; max-width: 420px; }
+}
+
+@media (max-width: 640px) {
+  .agent-prompt { min-height: 11.5rem; max-height: 15rem; }
+}
+
+/* Keep the text blocks the same width whatever the text, so they never slide sideways. */
+.agent-prompt, .agent-hint { width: 100%; }
+.agent-stage-body > div:first-child { width: 100%; }

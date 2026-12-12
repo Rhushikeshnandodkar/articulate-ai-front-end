@@ -2,8 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-EKF1WGTY6S"></script>
+    <!-- Analytics (Google tag + Microsoft Clarity): loaded after the page has finished loading so they never delay what the visitor sees -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag() {
@@ -11,29 +10,29 @@
       }
       gtag('js', new Date());
       gtag('config', 'G-EKF1WGTY6S');
-    </script>
-    <!-- Microsoft Clarity -->
-    <script type="text/javascript">
-      (function (c, l, a, r, i, t, y) {
-        c[a] =
-          c[a] ||
-          function () {
-            (c[a].q = c[a].q || []).push(arguments);
-          };
-        t = l.createElement(r);
-        t.async = 1;
-        t.src = "https://www.clarity.ms/tag/" + i;
-        y = l.getElementsByTagName(r)[0];
-        y.parentNode.insertBefore(t, y);
-      })(window, document, "clarity", "script", "w2w9oznwm7");
+      window.clarity = window.clarity || function () {
+        (window.clarity.q = window.clarity.q || []).push(arguments);
+      };
+      function loadAnalytics() {
+        [
+          'https://www.googletagmanager.com/gtag/js?id=G-EKF1WGTY6S',
+          'https://www.clarity.ms/tag/w2w9oznwm7',
+        ].forEach(function (src) {
+          var el = document.createElement('script');
+          el.async = true;
+          el.src = src;
+          document.head.appendChild(el);
+        });
+      }
+      window.addEventListener('load', function () {
+        if ('requestIdleCallback' in window) window.requestIdleCallback(loadAnalytics, { timeout: 3000 });
+        else setTimeout(loadAnalytics, 1500);
+      });
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" sizes="any" />
     <link rel="shortcut icon" href="/favicon.svg?v=4" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/favicon.svg?v=4" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600&display=swap" rel="stylesheet" />
     <title>Articulate – Practice Spoken English with an AI Partner</title>
     <meta name="description" content="Practice spoken English out loud with an AI partner and get instant feedback on pace, filler words and pauses. Made for learners across India. Start free, plans from ₹99 a month." />
     <meta name="keywords" content="spoken English practice, English speaking app, AI speaking partner, English speaking partner, improve English speaking, English conversation practice, interview preparation, public speaking practice, communication skills India" />
@@ -68,7 +67,6 @@
       <h1>Articulate – Practice Spoken English with an AI Partner</h1>
       <p>Articulate is an AI speaking partner for learners across India. Speak out loud, answer short questions from an AI partner, and get feedback on your pace, filler words and pauses. Start free; plans from ₹99 a month. Please enable JavaScript to use Articulate.</p>
     </noscript>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

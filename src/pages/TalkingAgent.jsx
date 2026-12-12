@@ -4,13 +4,11 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { talkingAgentVoiceChat, startTalkingAgent, endConversation, getConversation } from '../services/api';
 import { PlayIcon, PauseIcon, MicIcon, ChatIcon, ClockIcon, StopIcon } from '../components/icons';
+import { PracticeClock, PracticeSummary } from '../components/PracticeClock';
 
 /* We only record audio; the server transcribes it (Whisper). The browser speech recognizer is not
    used: on Android it stops after every short pause, and restarting it plays the system beep. */
 const MIC_SUPPORTED = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && !!window.MediaRecorder;
-
-/** Session progress bar: 1 min speaking = 10%, 10 min = 100% (mic-on time only). */
-const SESSION_PROGRESS_FULL_SECONDS = 10 * 60;
 
 /** After this much mic silence the response is sent automatically (AI starts talking). */
 const SILENCE_AUTO_SEND_MS = 4000;
@@ -65,27 +63,6 @@ export default function TalkingAgent() {
 
   /** Total seconds with mic on this session (only while Start Speaking → Pause). */
   const [accumulatedPracticeSeconds, setAccumulatedPracticeSeconds] = useState(0);
-  /** Current mic segment length (updates while listening for a smooth clock). */
-  const [segmentElapsedLive, setSegmentElapsedLive] = useState(0);
-
-  useEffect(() => {
-    if (!listening) {
-      setSegmentElapsedLive(0);
-      return undefined;
-    }
-    const tick = () => {
-      if (speakingStartRef.current) {
-        setSegmentElapsedLive((Date.now() - speakingStartRef.current) / 1000);
-      }
-    };
-    tick();
-    const id = window.setInterval(tick, 500);
-    return () => {
-      window.clearInterval(id);
-      setSegmentElapsedLive(0);
-    };
-  }, [listening]);
-
   /* If mic stops due to error (not normal Pause), still count practice time. */
   useEffect(() => {
     if (listening || !speakingStartRef.current) return;
@@ -95,16 +72,6 @@ export default function TalkingAgent() {
   }, [listening]);
 
   listeningRef.current = listening;
-
-  const displayPracticeSeconds = Math.floor(
-    accumulatedPracticeSeconds + (listening ? segmentElapsedLive : 0),
-  );
-  const practiceDisplay = `${String(Math.floor(displayPracticeSeconds / 60)).padStart(2, '0')}:${String(displayPracticeSeconds % 60).padStart(2, '0')}`;
-
-  const sessionProgress = Math.min(
-    100,
-    Math.round((displayPracticeSeconds / SESSION_PROGRESS_FULL_SECONDS) * 100),
-  );
 
   const lastAssistantMessage = transcriptLines.filter((l) => l.role === 'assistant').slice(-1)[0]?.content ?? '';
 
@@ -371,7 +338,6 @@ export default function TalkingAgent() {
     const d = getSpokenDuration();
     if (Number.isFinite(d) && d > 0) setAccumulatedPracticeSeconds((prev) => prev + d);
     speakingStartRef.current = null;
-    setSegmentElapsedLive(0);
     pausedRef.current = true;
     setPaused(true);
     setStatus('paused');
@@ -670,8 +636,8 @@ export default function TalkingAgent() {
       <section className="ui-card agent-stage">
         <div className="agent-stage-head">
           <span className={`agent-status is-${stageState}`}>{statusLabel}</span>
-          {topic && <span className="agent-topic">Topic: <strong>{topic}</strong></span>}
-          <span className="agent-timer-chip" title="Speaking time"><ClockIcon /> {practiceDisplay}</span>
+          <span className="agent-topic">{topic ? <>Topic: <strong>{topic}</strong></> : <>&nbsp;</>}</span>
+          <span className="agent-timer-chip" title="Speaking time"><ClockIcon /> <PracticeClock accumulated={accumulatedPracticeSeconds} listening={listening} startRef={speakingStartRef} /></span>
           {autoplayBlocked && pendingPlayUrl && (
             <button type="button" onClick={playPendingReply} className="ui-btn ui-btn-primary ui-btn-sm">
               <PlayIcon /> Play reply
@@ -702,7 +668,7 @@ export default function TalkingAgent() {
           </div>
 
           <p className="agent-hint">{hint}</p>
-          {error && <div className="ui-alert ui-alert-error">{error}</div>}
+          {error && <div className="ui-alert ui-alert-error agent-toast" role="alert">{error}</div>}
         </div>
 
         <div className="agent-controls">
@@ -732,13 +698,7 @@ export default function TalkingAgent() {
             <h3 className="ui-card-title">Speaking time</h3>
             <ClockIcon style={{ width: 18, height: 18, color: 'var(--text-dim)' }} />
           </div>
-          <div className="agent-timer">{practiceDisplay}</div>
-          <div className="ui-progress" style={{ margin: '12px 0 8px' }}>
-            <span style={{ width: `${sessionProgress}%` }} />
-          </div>
-          <p className="ui-card-sub">
-            {sessionProgress >= 100 ? 'You reached the 10-minute goal. Great session.' : `${sessionProgress}% of a 10-minute session`}
-          </p>
+          <PracticeSummary accumulated={accumulatedPracticeSeconds} listening={listening} startRef={speakingStartRef} />
         </section>
 
         <section className="ui-card">

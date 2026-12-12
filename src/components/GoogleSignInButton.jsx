@@ -1,4 +1,4 @@
-import { GoogleLogin } from '@react-oauth/google';
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { loginWithGoogle, clearError, fetchUser } from '../store/slices/authSlice';
@@ -6,7 +6,8 @@ import { getProfile } from '../services/api';
 import { useTheme } from '../contexts/ThemeContext';
 
 /**
- * Renders only when VITE_GOOGLE_CLIENT_ID is set and GoogleOAuthProvider wraps the app.
+ * Renders only when VITE_GOOGLE_CLIENT_ID is set. It wraps itself in GoogleOAuthProvider, so Google's
+ * script is only downloaded on the pages that show this button (login and signup).
  */
 export default function GoogleSignInButton() {
   const { theme } = useTheme();
@@ -39,6 +40,7 @@ export default function GoogleSignInButton() {
   };
 
   return (
+    <GoogleOAuthProvider clientId={clientId}>
     <div className="flex w-full flex-col items-stretch gap-2">
       <div className="flex w-full justify-center [&>div]:w-full [&_iframe]:!w-full">
         <GoogleLogin
@@ -58,5 +60,6 @@ export default function GoogleSignInButton() {
         <p className="ui-hint" style={{ textAlign: 'center' }}>Signing in…</p>
       )}
     </div>
+    </GoogleOAuthProvider>
   );
 }
